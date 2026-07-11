@@ -1,0 +1,4 @@
+.venv/
+network.db
+__pycache__/
+*.pyc
