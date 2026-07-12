@@ -85,7 +85,7 @@ def save_attack(conn: sqlite3.Connection, attack: Attack) -> int:
 
     cur.execute('''
         INSERT INTO attacks (attack_type, attacker_ip, attacker_mac, victim_ip, victim_mac, timestamp, details) VALUES (?, ?, ?, ?, ?, ?, ?)         
-                 ''', (attack.attack_type, attack.attacker_ip, attack.attacker_mac, attack.victim_ip, attack.victim_mac, attack.when, attack.details))
+                 ''', (attack.attack_type, attack.attacker_ip, attack.attacker_mac, attack.victim_ip, attack.victim_mac, attack.timestamp, attack.details))
     conn.commit()
 
     return cur.lastrowid
@@ -95,7 +95,10 @@ def upsert_connection(conn: sqlite3.Connection, connection: Connection) -> int:
     cur = conn.cursor()
 
     cur.execute('''
-        INSERT OR REPLACE INTO connections (src_ip, dst_ip, last_seen, packet_count) VALUES (?, ?, ?, ?)         
+        INSERT INTO connections (src_ip, dst_ip, last_seen, packet_count) VALUES (?, ?, ?, ?)
+        ON CONFLICT(src_ip, dst_ip) DO UPDATE SET
+        packet_count = packet_count + 1,
+        last_seen = excluded.last_seen         
                  ''', (connection.src_ip, connection.dst_ip, connection.last_seen, connection.packet_count))
     conn.commit()
 
@@ -110,3 +113,11 @@ def get_connections(conn: sqlite3.Connection) -> list[Connection]:
                 ''')
 
     return [Connection(**row) for row in cur.fetchall()]
+
+
+def restore_is_active(conn: sqlite3.Connection) -> int:
+    cur = conn.cursor()
+
+    cur.execute('''
+        UPDATE devices SET is_active=0
+                ''')

@@ -1,7 +1,11 @@
 from scapy.all import ARP, Ether, srp
+from db.repository import restore_is_active
+from sqlite3 import Connection
 
 
-def scan_network(ip_range="10.10.3.1/24"):
+def scan_network(conn: Connection, ip_range="10.10.3.1/24"):
+    restore_is_active(conn)
+
     arp_request = ARP(pdst=ip_range)  # Создание АРП запроса
 
     broadcast = Ether(dst="ff:ff:ff:ff:ff:ff")  # Фрейм броадкаста
